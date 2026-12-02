@@ -1,5 +1,4 @@
-// DESIGN:(1)formulajs:too big,wrong coercions.(2)CHOSEN:Pratt parser,memoized eval,reachability cycles.
-// (3)Shunting-yard+Tarjan:same semantics,more code.
+// DESIGN:(1)formulajs:too big,wrong coercions.(2)CHOSEN:Pratt,memoized eval,reachability cycles.(3)Shunting-yard+Tarjan:same,more code.
 import{mkdirSync as A,readdirSync as B,readFileSync as C,writeFileSync as D}from'fs';
 const E=process.env,I=E.MAKEFUN_INPUT_DIR??'/input',O=E.MAKEFUN_OUTPUT_DIR??'/output';
 const[DV,VL,RF,NM,NA,NU,CI]='#DIV/0! #VALUE! #REF! #NAME? #N/A #NUM! #CIRC!'.split(' ').map(e=>({e}));
@@ -22,7 +21,7 @@ function parse(s){
   }
   else if(O==='(')a=P(0),i++;
   else a=['n',O,P(7)];
-  while(ts[i]){const o=ts[i][5],j='=<>&+-*/^'.indexOf(o),b=o==='%'?8:o[1]?2:j<0?0:2+(j>2?j>>1:0);if(!(b>p))break;i++;a=o==='%'?['n','%',a]:['b',o,a,P(b)];}
+  while(ts[i]){const o=ts[i][5],j='=<>&+-*/^'.indexOf(o),b=o==='%'?8:o[1]?2:j<0?0:2+(j>2&&j>>1);if(!(b>p))break;i++;a=o==='%'?['n','%',a]:['b',o,a,P(b)];}
   return a;
  };
  return P(0);
@@ -59,7 +58,7 @@ function wb(text){
  const rc=n=>n[0]==='g'&&n[1],gi=a=>Math.trunc(toN(ev(a)));
  const all=(q,s)=>{const o=[];for(let r=q[1],c;r<=q[3];r++)for(c=q[0];c<=(s?q[0]:q[2]);c++)o.push(get(c,r));return o;};
  const look=(v,l,t)=>{let f=-1;for(let k=0;k<l.length;k++){const x=l[k];if(x==null||x.e||rk(x)!==rk(v))continue;const o=ord(x,v);if(!t?o===0:o*t<=0){if(t)f=k;else return k;}else if(t)break;}return f;};
- const nf=f=>a=>{const o=[];for(const n of a){const q=rc(n);if(q)for(const v of all(q)){v?.e&&T(v);v===+v&&o.push(v);}else o.push(toN(ev(n)));}return f(o);};
+ const nf=f=>a=>{const o=[];for(const n of a){const q=rc(n);if(q)for(const v of all(q)){v?.e?T(v):v===+v&&o.push(v);}else o.push(toN(ev(n)));}return f(o);};
  const part=(a,k)=>{const n=gi(a[0]);if(n<61||n>2958465)return NU;return new Date((n-25569)*864e5)['getUTC'+['FullYear','Month','Date'][k]]()+(k==1);};
  const side=(a,l)=>{const t=toT(ev(a[0]));const n=a[1]?gi(a[1]):1;return n<0?VL:l?t.slice(0,n):t.slice(t.length-n);};
  const F={
@@ -67,12 +66,12 @@ function wb(text){
   AVERAGE:nf(x=>x.length?fin(x.reduce((s,y)=>s+y,0)/x.length):DV),
   MIN:nf(x=>x.length?Math.min(...x):0),
   MAX:nf(x=>x.length?Math.max(...x):0),
-  COUNT:a=>{let n=0;for(const x of a){const q=rc(x);if(q)for(const v of all(q))v===+v&&n++;else try{const v=ev(x);v===+v||typeof v==='boolean'?n++:typeof v==='string'&&(toN(v),n++);}catch(e){}}return n;},
+  COUNT:a=>{let n=0;for(const x of a){const q=rc(x);if(q)for(const v of all(q))v===+v&&n++;else try{const v=ev(x);v===+v||typeof v==='boolean'?n++:typeof v==='string'&&(toN(v),n++);}catch{}}return n;},
   IF:a=>toB(ev(a[0]))?ev(a[1]):a[2]?ev(a[2]):false,
   VLOOKUP:a=>{const v=ev(a[0]);v?.e&&T(v);if(v==null)return NA;const q=rc(a[1]);if(!q)return VL;const col=gi(a[2]);const ap=!a[3]||toB(ev(a[3]));if(col<1)return VL;if(col>q[2]-q[0]+1)return RF;const k=look(v,all(q,1),ap);return k<0?NA:get(q[0]+col-1,q[1]+k);},
   INDEX:a=>{const q=rc(a[0]);if(!q)return VL;let row=gi(a[1]),col=a[2]?gi(a[2]):1;if(a.length<3&&q[1]===q[3]&&q[2]>q[0])col=row,row=1;if(row<1||col<1)return VL;if(row>q[3]-q[1]+1||col>q[2]-q[0]+1)return RF;return get(q[0]+col-1,q[1]+row-1);},
-  MATCH:a=>{const v=ev(a[0]);v?.e&&T(v);if(v==null)return NA;const q=rc(a[1]);if(!q)return VL;let t=Math.sign(a[2]?gi(a[2]):1);if(q[1]!==q[3]&&q[0]!==q[2])return NA;const k=look(v,all(q),t);return k<0?NA:k+1;},
-  CONCAT:a=>{let s='';for(const n of a){const q=rc(n);for(const v of q?all(q):[ev(n)]){v?.e&&T(v);s+=toT(v);}}return s;},
+  MATCH:a=>{const v=ev(a[0]);v?.e&&T(v);if(v==null)return NA;const q=rc(a[1]);if(!q)return VL;let t=Math.sign(a[2]?gi(a[2]):1);if(q[1]-q[3]&&q[0]-q[2])return NA;const k=look(v,all(q),t);return k<0?NA:k+1;},
+  CONCAT:a=>{let s='';for(const n of a){const q=rc(n);for(const v of q?all(q):[ev(n)]){v?.e?T(v):s+=toT(v);}}return s;},
   LEFT:a=>side(a,1),RIGHT:a=>side(a,0),
   LEN:a=>toT(ev(a[0])).length,
   DATE:a=>{const[y,m,d]=a.map(gi);if(y<1900||y>9999)return NU;const s=Date.UTC(y,m-1,d)/864e5+25569;return s<61||s>2958465?NU:s;},
@@ -88,7 +87,7 @@ function wb(text){
    case 'f':{const f=F[n[1]],c=AC[n[1]],l=n[2].length;if(!f)return NM;if(c&&(l<(c/10|0)||l>c%10))return VL;return f(n[2]);}
    case 'b':{const op=n[1],a=ev(n[2]),b=ev(n[3]);
     if(op==='&')return toT(a)+toT(b);
-    if(op==='='||'<>' .includes(op[0])){a?.e&&T(a);b?.e&&T(b);const o=ord(a,b);return o?o<0?op[0]==='<':op[0]==='>'||op==='<>' :op==='='||op[1]==='=';}
+    if(op==='='||'<>' .includes(op[0])){a?.e?T(a):b?.e&&T(b);const o=ord(a,b);return o?o<0?op[0]==='<':op[0]==='>'||op==='<>' :op==='='||op[1]==='=';}
     const x=toN(a),y=toN(b);
     if(op==='+')return fin(x+y);if(op==='-')return fin(x-y);if(op==='*')return fin(x*y);if(op==='/')return y?fin(x/y):DV;
     if(!x)return!y?NU:y<0?DV:0;
